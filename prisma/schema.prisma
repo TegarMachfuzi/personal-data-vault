@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  files        File[]
+  accessGrants AccessControl[]
+
+  @@map("users")
+}
+
+model File {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  name       String
+  type       String?
+  size       BigInt
+  url        String   @db.Text
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  access     AccessControl[]
+
+  @@map("files")
+}
+
+model AccessControl {
+  id         Int      @id @default(autoincrement())
+  fileId     Int      @map("file_id")
+  userId     Int      @map("user_id")
+  permission String   @default("read")
+  grantedAt  DateTime @default(now()) @map("granted_at")
+  file       File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("access_control")
+}
